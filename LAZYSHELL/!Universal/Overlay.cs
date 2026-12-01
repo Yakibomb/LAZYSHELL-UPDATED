@@ -722,16 +722,24 @@ namespace LAZYSHELL
         public void DrawLevelNPCs(LevelNPCs npcs, NPCProperties[] npcProperties)
         {
             NPCImages = new List<Bitmap>();
+            if (npcs == null)
+                return;
             foreach (NPC npc in npcs.Npcs)
             {
+                if (npc == null)
+                    continue;
                 DrawLevelNPC(npc, npcProperties, npc.NPCID, npc.EngageType);
                 foreach (NPC instance in npc.Clones)
+                {
+                    if (instance == null)
+                        continue;
                     DrawLevelNPC(instance, npcProperties, npc.NPCID, npc.EngageType);
+                }
             }
         }
         private void DrawLevelNPC(NPC npc, NPCProperties[] npcProperties, int npcid, int engagetype)
         {
-            int NPCID = engagetype == 0 ? Math.Min(511, npcid + npc.PropertyA) : Math.Min(511, (int)npcid);
+            int NPCID = engagetype == 0 ? Math.Min(1462, npcid + npc.PropertyA) : Math.Min(1462, (int)npcid);
             Size size = new Size(0, 0);
             Sprite sprite = Model.Sprites[npcProperties[NPCID].Sprite];
             int[] pixels = sprite.GetPixels(false, true, 0, npc.F, false, false, ref size);
@@ -740,17 +748,29 @@ namespace LAZYSHELL
         }
         public void DrawLevelNPCs(LevelNPCs npcs, Graphics g, int z)
         {
+            if (npcs == null || NPCImages == null)
+                return;
             int index = 0;
             int total = 0;
             List<NPC> sorted = new List<NPC>();
             foreach (NPC npc in npcs.Npcs)
             {
+                if (npc == null)
+                {
+                    index++;
+                    continue;
+                }
                 npc.Hilite = !npcs.IsCloneSelected && npcs.SelectedNPC == index;
                 npc.Index = total++;
                 sorted.Add(npc);
                 int index_ = 0;
                 foreach (NPC clone in npc.Clones)
                 {
+                    if (clone == null)
+                    {
+                        index_++;
+                        continue;
+                    }
                     clone.Hilite = npcs.SelectedNPC == index && npcs.IsCloneSelected && npcs.SelectedClone == index_;
                     clone.Index = total++;
                     sorted.Add(clone);
@@ -760,7 +780,10 @@ namespace LAZYSHELL
             }
             sorted.Sort(delegate(NPC npc1, NPC npc2) { return npc1.Y.CompareTo(npc2.Y); });
             foreach (NPC npc in sorted)
-                DrawLevelNPC(npc, g, z);
+            {
+                if (npc != null)
+                    DrawLevelNPC(npc, g, z);
+            }
         }
         private void DrawLevelNPC(NPC npc, Graphics g, int z)
         {
@@ -785,6 +808,8 @@ namespace LAZYSHELL
                 g.DrawImage(npcFieldBaseImageH, rdst, 0, 0, rsrc.Width, rsrc.Height, GraphicsUnit.Pixel);
             x = x - 112;//x += 32 - NPCImages[npc.Index].Width / 2 - 16;
             y = y - 120 - 1;//y -= NPCImages[npc.Index].Height - 4 - 8;
+            if (npc.Index < 0 || npc.Index >= NPCImages.Count || NPCImages[npc.Index] == null)
+                return;
             rsrc = new Rectangle(x, y, NPCImages[npc.Index].Width, NPCImages[npc.Index].Height);
             rdst = new Rectangle(x * z, y * z, rsrc.Width * z, rsrc.Height * z);
             if (npc.Xb7)

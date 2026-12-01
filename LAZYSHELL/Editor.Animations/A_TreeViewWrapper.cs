@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Drawing;
@@ -44,15 +44,21 @@ namespace LAZYSHELL.ScriptsEditor
                 this.treeView.EndUpdate();
         }
         // treeview managers
+        private string SafeToString(AnimationCommand command)
+        {
+            try { return command.ToString(); }
+            catch { return "{" + command.Opcode.ToString("X2") + "} (data too short)"; }
+        }
         private void AddCommand(AnimationCommand command)
         {
             // Add node
-            this.treeView.Nodes.Add("[" + (command.Offset).ToString("X6") + "]   " + command.ToString());
+            this.treeView.Nodes.Add("[" + (command.Offset).ToString("X6") + "]   " + SafeToString(command));
             TreeNode node = treeView.Nodes[treeView.Nodes.Count - 1];
             node.Tag = command;
             //
             switch (command.Opcode)
             {
+                case 0x02:
                 case 0x07:
                 case 0x11:
                 case 0x5E:
@@ -64,6 +70,7 @@ namespace LAZYSHELL.ScriptsEditor
                 case 0x47:
                 case 0x50:
                 case 0x51:
+                case 0x52:
                 case 0x5D:
                 case 0x64:
                 case 0x68:
@@ -102,12 +109,13 @@ namespace LAZYSHELL.ScriptsEditor
             TreeNode childNode;
             foreach (AnimationCommand childCommand in command.Commands)
             {
-                node.Nodes.Add("[" + (childCommand.Offset).ToString("X6") + "]   " + childCommand.ToString());
+                node.Nodes.Add("[" + (childCommand.Offset).ToString("X6") + "]   " + SafeToString(childCommand));
                 childNode = node.Nodes[node.Nodes.Count - 1];
                 childNode.Tag = childCommand;
                 //
                 switch (childCommand.Opcode)
                 {
+                    case 0x02:
                     case 0x07:
                     case 0x11:
                     case 0x5E:
@@ -119,6 +127,7 @@ namespace LAZYSHELL.ScriptsEditor
                     case 0x47:
                     case 0x50:
                     case 0x51:
+                    case 0x52:
                     case 0x5D:
                     case 0x64:
                     case 0x68:

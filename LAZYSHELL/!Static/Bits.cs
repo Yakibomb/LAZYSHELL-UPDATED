@@ -13,9 +13,8 @@ namespace LAZYSHELL
         #region get functions
         private static void ShowError(int offset, int length)
         {
-            MessageBox.Show(
-                "Error accessing data at $" + offset + " in " + length + " byte array.\n\n" + "Please report this.",
-                "LAZYSHELL++", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            System.Diagnostics.Trace.WriteLine(
+                "LAZYSHELL++: Error accessing data at $" + offset + " in " + length + " byte array.");
         }
         public static bool GetBit(byte[] data, int offset, int bit)
         {
@@ -82,6 +81,17 @@ namespace LAZYSHELL
                 throw new Exception();
             }
             return ret;
+        }
+        /// <summary>
+        /// Reads a 16-bit value without showing an error dialog on failure.
+        /// </summary>
+        public static bool TryGetShort(byte[] data, int offset, out ushort result)
+        {
+            result = 0;
+            if (data == null || offset < 0 || offset + 1 >= data.Length)
+                return false;
+            result = (ushort)((data[offset + 1] << 8) | data[offset]);
+            return true;
         }
         public static ushort GetShortReversed(byte[] data, int offset)
         {

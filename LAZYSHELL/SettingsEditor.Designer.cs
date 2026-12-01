@@ -1,4 +1,4 @@
-﻿
+
 namespace LAZYSHELL
 {
     partial class SettingsEditor
@@ -26,10 +26,9 @@ namespace LAZYSHELL
         /// </summary>
         private void InitializeComponent()
         {
+            // General controls
             this.checkedListBox1 = new System.Windows.Forms.CheckedListBox();
             this.customDirectoryTextBox = new System.Windows.Forms.TextBox();
-            this.buttonDefault = new System.Windows.Forms.Button();
-            this.buttonApply = new System.Windows.Forms.Button();
             this.visualThemeSystem = new System.Windows.Forms.RadioButton();
             this.visualThemeStandard = new System.Windows.Forms.RadioButton();
             this.groupBox1 = new System.Windows.Forms.GroupBox();
@@ -37,16 +36,18 @@ namespace LAZYSHELL
             this.romDirectory = new System.Windows.Forms.RadioButton();
             this.customDirectory = new System.Windows.Forms.RadioButton();
             this.buttonCustomDirectory = new System.Windows.Forms.Button();
+
+            // Bottom buttons
+            this.buttonDefault = new System.Windows.Forms.Button();
+            this.buttonApply = new System.Windows.Forms.Button();
             this.buttonClose = new System.Windows.Forms.Button();
             this.buttonOK = new System.Windows.Forms.Button();
+
             this.groupBox1.SuspendLayout();
             this.groupBox2.SuspendLayout();
             this.SuspendLayout();
-            // 
+
             // checkedListBox1
-            // 
-            this.checkedListBox1.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
-            | System.Windows.Forms.AnchorStyles.Right)));
             this.checkedListBox1.CheckOnClick = true;
             this.checkedListBox1.ColumnWidth = 214;
             this.checkedListBox1.FormattingEnabled = true;
@@ -64,63 +65,8 @@ namespace LAZYSHELL
             this.checkedListBox1.Name = "checkedListBox1";
             this.checkedListBox1.Size = new System.Drawing.Size(454, 84);
             this.checkedListBox1.TabIndex = 0;
-            // 
-            // customDirectoryTextBox
-            // 
-            this.customDirectoryTextBox.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) 
-            | System.Windows.Forms.AnchorStyles.Right)));
-            this.customDirectoryTextBox.Location = new System.Drawing.Point(123, 35);
-            this.customDirectoryTextBox.Name = "customDirectoryTextBox";
-            this.customDirectoryTextBox.ReadOnly = true;
-            this.customDirectoryTextBox.Size = new System.Drawing.Size(199, 21);
-            this.customDirectoryTextBox.TabIndex = 2;
-            // 
-            // buttonDefault
-            // 
-            this.buttonDefault.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
-            this.buttonDefault.Location = new System.Drawing.Point(12, 176);
-            this.buttonDefault.Name = "buttonDefault";
-            this.buttonDefault.Size = new System.Drawing.Size(75, 23);
-            this.buttonDefault.TabIndex = 7;
-            this.buttonDefault.Text = "Default...";
-            this.buttonDefault.UseVisualStyleBackColor = true;
-            this.buttonDefault.Click += new System.EventHandler(this.buttonDefault_Click);
-            // 
-            // buttonApply
-            // 
-            this.buttonApply.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
-            this.buttonApply.Location = new System.Drawing.Point(391, 176);
-            this.buttonApply.Name = "buttonApply";
-            this.buttonApply.Size = new System.Drawing.Size(75, 23);
-            this.buttonApply.TabIndex = 10;
-            this.buttonApply.Text = "Apply";
-            this.buttonApply.UseVisualStyleBackColor = true;
-            this.buttonApply.Click += new System.EventHandler(this.buttonApply_Click);
-            // 
-            // visualThemeSystem
-            // 
-            this.visualThemeSystem.AutoSize = true;
-            this.visualThemeSystem.Location = new System.Drawing.Point(6, 20);
-            this.visualThemeSystem.Name = "visualThemeSystem";
-            this.visualThemeSystem.Size = new System.Drawing.Size(60, 17);
-            this.visualThemeSystem.TabIndex = 0;
-            this.visualThemeSystem.TabStop = true;
-            this.visualThemeSystem.Text = "System";
-            this.visualThemeSystem.UseVisualStyleBackColor = true;
-            // 
-            // visualThemeStandard
-            // 
-            this.visualThemeStandard.AutoSize = true;
-            this.visualThemeStandard.Location = new System.Drawing.Point(6, 37);
-            this.visualThemeStandard.Name = "visualThemeStandard";
-            this.visualThemeStandard.Size = new System.Drawing.Size(69, 17);
-            this.visualThemeStandard.TabIndex = 1;
-            this.visualThemeStandard.TabStop = true;
-            this.visualThemeStandard.Text = "Standard";
-            this.visualThemeStandard.UseVisualStyleBackColor = true;
-            // 
-            // groupBox1
-            // 
+
+            // groupBox1 - Visual Theme
             this.groupBox1.Controls.Add(this.visualThemeSystem);
             this.groupBox1.Controls.Add(this.visualThemeStandard);
             this.groupBox1.Location = new System.Drawing.Point(12, 106);
@@ -129,9 +75,26 @@ namespace LAZYSHELL
             this.groupBox1.TabIndex = 2;
             this.groupBox1.TabStop = false;
             this.groupBox1.Text = "Visual Theme";
-            // 
-            // groupBox2
-            // 
+
+            this.visualThemeSystem.AutoSize = true;
+            this.visualThemeSystem.Location = new System.Drawing.Point(6, 20);
+            this.visualThemeSystem.Name = "visualThemeSystem";
+            this.visualThemeSystem.Size = new System.Drawing.Size(60, 17);
+            this.visualThemeSystem.TabIndex = 0;
+            this.visualThemeSystem.TabStop = true;
+            this.visualThemeSystem.Text = "System";
+            this.visualThemeSystem.UseVisualStyleBackColor = true;
+
+            this.visualThemeStandard.AutoSize = true;
+            this.visualThemeStandard.Location = new System.Drawing.Point(6, 37);
+            this.visualThemeStandard.Name = "visualThemeStandard";
+            this.visualThemeStandard.Size = new System.Drawing.Size(69, 17);
+            this.visualThemeStandard.TabIndex = 1;
+            this.visualThemeStandard.TabStop = true;
+            this.visualThemeStandard.Text = "Standard";
+            this.visualThemeStandard.UseVisualStyleBackColor = true;
+
+            // groupBox2 - Backup ROM
             this.groupBox2.Controls.Add(this.romDirectory);
             this.groupBox2.Controls.Add(this.customDirectory);
             this.groupBox2.Controls.Add(this.customDirectoryTextBox);
@@ -142,9 +105,7 @@ namespace LAZYSHELL
             this.groupBox2.TabIndex = 1;
             this.groupBox2.TabStop = false;
             this.groupBox2.Text = "Back-up ROM location";
-            // 
-            // romDirectory
-            // 
+
             this.romDirectory.AutoSize = true;
             this.romDirectory.Location = new System.Drawing.Point(6, 20);
             this.romDirectory.Name = "romDirectory";
@@ -153,9 +114,7 @@ namespace LAZYSHELL
             this.romDirectory.TabStop = true;
             this.romDirectory.Text = "ROM directory";
             this.romDirectory.UseVisualStyleBackColor = true;
-            // 
-            // customDirectory
-            // 
+
             this.customDirectory.AutoSize = true;
             this.customDirectory.Location = new System.Drawing.Point(6, 37);
             this.customDirectory.Name = "customDirectory";
@@ -164,10 +123,13 @@ namespace LAZYSHELL
             this.customDirectory.TabStop = true;
             this.customDirectory.Text = "Custom directory:";
             this.customDirectory.UseVisualStyleBackColor = true;
-            // 
-            // buttonCustomDirectory
-            // 
-            this.buttonCustomDirectory.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+
+            this.customDirectoryTextBox.Location = new System.Drawing.Point(123, 35);
+            this.customDirectoryTextBox.Name = "customDirectoryTextBox";
+            this.customDirectoryTextBox.ReadOnly = true;
+            this.customDirectoryTextBox.Size = new System.Drawing.Size(199, 21);
+            this.customDirectoryTextBox.TabIndex = 2;
+
             this.buttonCustomDirectory.Location = new System.Drawing.Point(328, 35);
             this.buttonCustomDirectory.Name = "buttonCustomDirectory";
             this.buttonCustomDirectory.Size = new System.Drawing.Size(27, 21);
@@ -175,53 +137,64 @@ namespace LAZYSHELL
             this.buttonCustomDirectory.Text = "...";
             this.buttonCustomDirectory.UseVisualStyleBackColor = true;
             this.buttonCustomDirectory.Click += new System.EventHandler(this.buttonCustomDirectory_Click);
-            // 
-            // buttonClose
-            // 
-            this.buttonClose.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
-            this.buttonClose.Location = new System.Drawing.Point(310, 176);
-            this.buttonClose.Name = "buttonClose";
-            this.buttonClose.Size = new System.Drawing.Size(75, 23);
-            this.buttonClose.TabIndex = 9;
-            this.buttonClose.Text = "Cancel";
-            this.buttonClose.UseVisualStyleBackColor = true;
-            this.buttonClose.Click += new System.EventHandler(this.buttonClose_Click);
-            // 
-            // buttonOK
-            // 
-            this.buttonOK.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
-            this.buttonOK.Location = new System.Drawing.Point(229, 176);
+
+            // ============ BOTTOM BUTTONS ============
+            this.buttonDefault.Location = new System.Drawing.Point(12, 182);
+            this.buttonDefault.Name = "buttonDefault";
+            this.buttonDefault.Size = new System.Drawing.Size(75, 23);
+            this.buttonDefault.TabIndex = 7;
+            this.buttonDefault.Text = "Default...";
+            this.buttonDefault.UseVisualStyleBackColor = true;
+            this.buttonDefault.Click += new System.EventHandler(this.buttonDefault_Click);
+
+            this.buttonOK.Location = new System.Drawing.Point(230, 182);
             this.buttonOK.Name = "buttonOK";
             this.buttonOK.Size = new System.Drawing.Size(75, 23);
             this.buttonOK.TabIndex = 8;
             this.buttonOK.Text = "OK";
             this.buttonOK.UseVisualStyleBackColor = true;
             this.buttonOK.Click += new System.EventHandler(this.buttonOK_Click);
-            // 
-            // SettingsEditor
-            // 
+
+            this.buttonClose.Location = new System.Drawing.Point(311, 182);
+            this.buttonClose.Name = "buttonClose";
+            this.buttonClose.Size = new System.Drawing.Size(75, 23);
+            this.buttonClose.TabIndex = 9;
+            this.buttonClose.Text = "Cancel";
+            this.buttonClose.UseVisualStyleBackColor = true;
+            this.buttonClose.Click += new System.EventHandler(this.buttonClose_Click);
+
+            this.buttonApply.Location = new System.Drawing.Point(392, 182);
+            this.buttonApply.Name = "buttonApply";
+            this.buttonApply.Size = new System.Drawing.Size(75, 23);
+            this.buttonApply.TabIndex = 10;
+            this.buttonApply.Text = "Apply";
+            this.buttonApply.UseVisualStyleBackColor = true;
+            this.buttonApply.Click += new System.EventHandler(this.buttonApply_Click);
+
+            // ============ FORM ============
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(478, 211);
-            this.Controls.Add(this.buttonOK);
+            this.ClientSize = new System.Drawing.Size(478, 217);
             this.Controls.Add(this.checkedListBox1);
-            this.Controls.Add(this.groupBox2);
-            this.Controls.Add(this.buttonClose);
             this.Controls.Add(this.groupBox1);
+            this.Controls.Add(this.groupBox2);
+            this.Controls.Add(this.buttonOK);
+            this.Controls.Add(this.buttonClose);
             this.Controls.Add(this.buttonApply);
             this.Controls.Add(this.buttonDefault);
             this.Font = new System.Drawing.Font("Tahoma", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.Icon = global::LAZYSHELL.Properties.Resources.LAZYSHELL_icon;
             this.Name = "SettingsEditor";
             this.Text = "Settings - LAZYSHELL++";
+
             this.groupBox1.ResumeLayout(false);
             this.groupBox1.PerformLayout();
             this.groupBox2.ResumeLayout(false);
             this.groupBox2.PerformLayout();
             this.ResumeLayout(false);
-
         }
         #endregion
+
         private System.Windows.Forms.CheckedListBox checkedListBox1;
         private System.Windows.Forms.TextBox customDirectoryTextBox;
         private System.Windows.Forms.Button buttonDefault;

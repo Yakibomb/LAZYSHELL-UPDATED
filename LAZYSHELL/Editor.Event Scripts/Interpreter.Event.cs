@@ -165,8 +165,8 @@ namespace LAZYSHELL.ScriptsEditor.Commands
             "",			// 0x86
             "Circle mask (non-static) shrinks to {0} (padding: {1}px, speed: {2})",			// 0x87
             "",			// 0x88
-            "Palette set {0} set #{1}, row {2}",			// 0x89
-            "Palette set = set #{0}, rows 0 to {1}",			// 0x8A
+            "Event palette set {0} set #{1}, {2} (duration={3})",			// 0x89
+            "Use event palette set {0} on {2}",			// 0x8A
             "",			// 0x8B
             "",			// 0x8C
             "",			// 0x8D
@@ -221,8 +221,8 @@ namespace LAZYSHELL.ScriptsEditor.Commands
             "Memory ${0} = memory $7000",			// 0xBB
             "Memory ${0} = memory ${1}",			// 0xBC
             "Memory ${0} <=> memory ${1}",			// 0xBD
-            "",			// 0xBE
-            "",			// 0xBF
+            "Memory $7016-1B = memory $7010-15",			// 0xBE
+            "Memory $7010-15 = memory $7016-1B",			// 0xBF
 			
             "Compare memory $7000 to {0}",			// 0xC0
             "Compare memory $7000 to memory ${0}",			// 0xC1
@@ -238,9 +238,9 @@ namespace LAZYSHELL.ScriptsEditor.Commands
             "Memory $7000 = tapped button",			// 0xCB
             "",			// 0xCC
             "",			// 0xCD
-            "",			// 0xCE
+            "Character {0} learns {1}",			// 0xCE
             "",			// 0xCF
-			
+
             "Jump to event #{0}",			// 0xD0
             "Run event #{0} as subroutine",			// 0xD1
             "Jump to address ${0}",			// 0xD2
@@ -606,7 +606,7 @@ namespace LAZYSHELL.ScriptsEditor.Commands
             "black", "blue", "red", "pink", "green", "aqua", "yellow", "white" };
         private static string[] ButtonNames = new string[] { "left", "right", "down", "up", "X", "A", "Y", "B" };
         private static string[] BitNames = new string[] { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15" };
-        private static string[] LayerNames = new string[] { "L1", "L2", "L3", "L4", "Sprites", "BG", "½ intensity", "Minus sub" };
+        private static string[] LayerNames = new string[] { "L1", "L2", "L3", "L4", "Sprites", "BG", "ï¿½ intensity", "Minus sub" };
         private static string[] TutorialNames = new string[] { "How to equip", "How to use items", "How to switch allies", "How to play beetle mania" };
         private static string[] EventNames = new string[] { "Mario falls to pipehouse", "Mario returns to MK", "Mario takes Nimbus bus" };
         #endregion
@@ -801,12 +801,13 @@ namespace LAZYSHELL.ScriptsEditor.Commands
                         default: vars[0] = "INVALID"; break;
                     }
                     vars[1] = esc.Param3.ToString();
-                    vars[2] = esc.Param2.ToString();
+                    vars[2] = Lists.PaletteRowNames[esc.Param2 & 0x0F];
                     vars[3] = (esc.Param1 & 0x0F).ToString();
                     break;
                 case 0x8A:
                     vars[0] = esc.Param2.ToString();
                     vars[1] = (((esc.Param1 & 0xF0) / 16) + 1).ToString();
+                    vars[2] = Lists.PaletteRowNames[esc.Param1 & 0x0F];
                     break;
                 case 0x87:
                 case 0x8F:
@@ -829,12 +830,12 @@ namespace LAZYSHELL.ScriptsEditor.Commands
                     break;
                 case 0x97:
                     vars[0] = (esc.Param2 & 0x80) == 0x80 ? "Speed up" : "Slow down";
-                    vars[1] = Math.Abs((sbyte)esc.Param2).ToString();
+                    vars[1] = ((esc.Param2 & 0x80) == 0x80 ? 256 - esc.Param2 : (int)esc.Param2).ToString();
                     vars[2] = esc.Param1.ToString();
                     break;
                 case 0x98:
                     vars[0] = (esc.Param2 & 0x80) == 0x80 ? "Lower" : "Raise";
-                    vars[1] = Math.Abs((sbyte)esc.Param2).ToString();
+                    vars[1] = ((esc.Param2 & 0x80) == 0x80 ? 256 - esc.Param2 : (int)esc.Param2).ToString();
                     vars[2] = esc.Param1.ToString();
                     break;
                 case 0x9C:
@@ -912,6 +913,13 @@ namespace LAZYSHELL.ScriptsEditor.Commands
                 case 0xC8:
                 case 0xC9:
                     vars[0] = ObjectNames[esc.Param1 & 0x3F];
+                    break;
+                case 0xCE:
+                    if (RomConfig.Enable0xCE)
+                    {
+                        vars[0] = CharacterNames[(esc.Param1 >> 5) & 0x1F];
+                        vars[1] = Lists.SpellNames[esc.Param1 & 0x1F];
+                    }
                     break;
                 case 0xD8:
                 case 0xD9:
@@ -1022,6 +1030,12 @@ namespace LAZYSHELL.ScriptsEditor.Commands
             string command = EventCommands[esc.Opcode];
             if (command == "")
                 command = "{{" + BitConverter.ToString(esc.CommandData) + "}}";
+            // Special formatting for Learn Spell command - only when 0xCE is enabled
+            if (esc.Opcode == 0xCE && RomConfig.Enable0xCE)
+                command = "{0} learns {1}";
+            // Show multi-row form for 0x8A only when row count > 1
+            if (esc.Opcode == 0x8A && ((esc.Param1 & 0xF0) / 16) + 1 > 1)
+                command = "Use event palette set {0} on {1} consecutive rows starting at {2}";
             return string.Format(command, vars);
         }
         private string FD_Opcodes(EventCommand esc)

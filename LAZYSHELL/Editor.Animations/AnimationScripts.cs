@@ -63,6 +63,23 @@ namespace LAZYSHELL
         }
         private AnimationCommand asc; public AnimationCommand ASC { get { return asc; } set { asc = value; } }
         private AnimationCommand ascCopy;
+        private List<int> weaponItemIds = new List<int>();
+        private bool IsWeaponCategory
+        {
+            get
+            {
+                int cat = animationCategory.SelectedIndex;
+                return cat == 6 || cat == 7 || cat == 8;
+            }
+        }
+        private int SnapToNearestWeapon(int value)
+        {
+            if (weaponItemIds.Count == 0) return 0;
+            if (weaponItemIds.Contains(value)) return value;
+            foreach (int id in weaponItemIds)
+                if (id >= value) return id;
+            return weaponItemIds[weaponItemIds.Count - 1];
+        }
         public int Index { get { return (int)animationNum.Value; } set { animationNum.Value = value; } }
         public int Category { get { return animationCategory.SelectedIndex; } set { animationCategory.SelectedIndex = value; UpdateAnimationCategory(value); } }
         private CommandStack commandStack;
@@ -78,6 +95,8 @@ namespace LAZYSHELL
         public AnimationScripts()
         {
             InitializeComponent();
+            // Force the dropdown width after layout - Designer Size may be overridden by ToolStrip layout
+            animationName.Width = 235;
             this.animationCategory.Items.AddRange(new object[] {
             "Monster Behaviors",
             "Monster Spells",
@@ -147,18 +166,26 @@ namespace LAZYSHELL
                 animationCategory.SelectedIndex == (int)AnimScriptType.BattleEvents ||
                 animationCategory.SelectedIndex == (int)AnimScriptType.MonsterBehaviors;
             //
-            animationScripts[(int)animationNum.Value].RefreshScript();
+            if (IsWeaponCategory)
+            {
+                int snapped = SnapToNearestWeapon((int)animationNum.Value);
+                if (snapped != (int)animationNum.Value)
+                    animationNum.Value = snapped;
+            }
+            if (animationScripts[(int)animationNum.Value] != null)
+                animationScripts[(int)animationNum.Value].RefreshScript();
             switch (animationCategory.SelectedIndex)
             {
                 case 0:
                     wrapper.ChangeScript(animationScripts[(int)animationNum.Value]);
                     animationName.Items.Clear();
+                    string[] behaviorLabels = Lists.MonsterBehaviors;
                     for (int i = 0; i < animationScripts.Length; i++)
                     {
-                        if (Lists.MonsterBehaviors[i] == "")
+                        if (i >= behaviorLabels.Length || behaviorLabels[i] == "")
                             this.animationName.Items.Add("SCRIPT #" + i);
-                        else 
-                            this.animationName.Items.Add(Lists.MonsterBehaviors[i]);
+                        else
+                            this.animationName.Items.Add(behaviorLabels[i]);
                     }
                     animationName.DrawMode = DrawMode.Normal;
                     animationName.BackColor = SystemColors.Window;
@@ -166,6 +193,8 @@ namespace LAZYSHELL
                 case 1:
                     wrapper.ChangeScript(animationScripts[(int)animationNum.Value]);
                     animationName.Items.Clear();
+                    // Force refresh spell names from ROM by clearing cache
+                    Model.ClearSpellNames();
                     for (int i = 0; i < animationScripts.Length; i++)
                         this.animationName.Items.Add(Model.SpellNames.GetUnsortedName(i + 0x40));
                     animationName.DrawMode = DrawMode.OwnerDrawFixed;
@@ -218,26 +247,15 @@ namespace LAZYSHELL
                     animationName.BackColor = SystemColors.ControlDarkDark;
                     goto default;
                 case 6:
-                    wrapper.ChangeScript(animationScripts[(int)animationNum.Value]);
-                    animationName.Items.Clear();
-                    for (int i = 0; i < animationScripts.Length; i++)
-                        this.animationName.Items.Add(Model.ItemNames.GetUnsortedName(i));
-                    animationName.DrawMode = DrawMode.OwnerDrawFixed;
-                    animationName.BackColor = SystemColors.ControlDarkDark;
-                    goto default;
                 case 7:
-                    wrapper.ChangeScript(animationScripts[(int)animationNum.Value]);
-                    animationName.Items.Clear();
-                    for (int i = 0; i < animationScripts.Length; i++)
-                        this.animationName.Items.Add(Model.ItemNames.GetUnsortedName(i));
-                    animationName.DrawMode = DrawMode.OwnerDrawFixed;
-                    animationName.BackColor = SystemColors.ControlDarkDark;
-                    goto default;
                 case 8:
-                    wrapper.ChangeScript(animationScripts[(int)animationNum.Value]);
+                    weaponItemIds = Model.WeaponItemIds;
+                    if (animationScripts[(int)animationNum.Value] != null)
+                        wrapper.ChangeScript(animationScripts[(int)animationNum.Value]);
                     animationName.Items.Clear();
-                    for (int i = 0; i < animationScripts.Length; i++)
-                        this.animationName.Items.Add(Model.ItemNames.GetUnsortedName(i));
+                    Model.ClearItemNames();
+                    foreach (int id in weaponItemIds)
+                        this.animationName.Items.Add(Model.ItemNames.GetUnsortedName(id));
                     animationName.DrawMode = DrawMode.OwnerDrawFixed;
                     animationName.BackColor = SystemColors.ControlDarkDark;
                     goto default;
@@ -281,17 +299,36 @@ namespace LAZYSHELL
                     wrapper.ChangeScript(animationScripts[(int)animationNum.Value]);
                     animationName.Items.Clear();
                     this.animationName.Items.AddRange(new object[] {
+                        "Ally joins battle",
                         "Ally takes damage",
+                        "Ally idles",
+                        "Mario initiates attack",
+                        "Toadstool initiates attack",
+                        "Bowser initiates attack",
+                        "Geno initiates attack",
+                        "Mallow initiates attack",
+                        "Mario initiates spell",
+                        "Toadstool initiates spell",
+                        "Bowser initiates spell",
+                        "Geno initiates spell",
+                        "Mallow initiates spell",
+                        "Mario uses item",
+                        "Toadstool uses item",
+                        "Bowser uses item",
+                        "Geno uses item",
+                        "Mallow uses item",
+                        "Ally victory pose",
                         "Ally tries to run",
                     });
                     animationName.DrawMode = DrawMode.Normal;
                     animationName.BackColor = SystemColors.Window;
                     goto default;
                 default:
-                    if (animationCategory.SelectedIndex == (int)AnimScriptType.BattleEvents)
+                    if (animationCategory.SelectedIndex == (int)AnimScriptType.BattleEvents ||
+                        animationCategory.SelectedIndex == (int)AnimScriptType.MonsterBehaviors)
                         animationName.Width = 400;
                     else
-                        animationName.Width = 160;
+                        animationName.Width = 285;
                     animationName.DropDownWidth = animationName.Width;
                     animationNum.Maximum = animationScripts.Length - 1;
                     break;
@@ -303,6 +340,8 @@ namespace LAZYSHELL
 
         private void RedrawTree()
         {
+            if (animationScripts[(int)animationNum.Value] == null)
+                return;
             commandTree.BeginUpdate();
             // redraw the treeview
             int fullParentIndex = commandTree.GetFullParentIndex();
@@ -450,6 +489,15 @@ namespace LAZYSHELL
                     aniLabelB1.Text = "Address";
                     aniNumB1.Maximum = 0xFFFF; aniNumB1.Hexadecimal = true; aniNumB1.Enabled = true;
                     aniNumB1.Value = Bits.GetShort(asc.CommandData, 1);
+                    break;
+                case 0x47:
+                    aniLabelB1.Text = "AMEM";
+                    aniLabelB2.Text = "Address";
+                    aniNumB1.Minimum = 0x60; aniNumB1.Maximum = 0x6F;
+                    aniNumB1.Hexadecimal = true; aniNumB1.Enabled = true;
+                    aniNumB1.Value = (asc.Param1 & 0x0F) + 0x60;
+                    aniNumB2.Maximum = 0xFFFF; aniNumB2.Hexadecimal = true; aniNumB2.Enabled = true;
+                    aniNumB2.Value = Bits.GetShort(asc.CommandData, 2);
                     break;
                 case 0x0C:
                     aniLabelA1.Text = "Type";
@@ -619,6 +667,14 @@ namespace LAZYSHELL
                     aniNumB1.Value = asc.Param1 & 0x0F;
                     for (int i = 0x10, j = 0; j < 4; i *= 2, j++)
                         aniBits.SetItemChecked(j, (asc.Param1 & i) == i);
+                    break;
+                case 0x52:
+                    aniLabelB1.Text = "Param";
+                    aniLabelB2.Text = "Address";
+                    aniNumB1.Maximum = 0xFFFF; aniNumB1.Hexadecimal = true; aniNumB1.Enabled = true;
+                    aniNumB2.Maximum = 0xFFFF; aniNumB2.Hexadecimal = true; aniNumB2.Enabled = true;
+                    aniNumB1.Value = Bits.GetShort(asc.CommandData, 1);
+                    aniNumB2.Value = Bits.GetShort(asc.CommandData, 3);
                     break;
                 case 0x5D:
                     aniLabelB1.Text = "Object #";
@@ -1040,7 +1096,7 @@ namespace LAZYSHELL
                     break;
             }
             OrganizeControls();
-            commands.SelectedIndex = -1;
+            commands.SelectedIndex = (asc.Opcode < commands.Items.Count) ? asc.Opcode : -1;
             //
             panelAniControls.ResumeDrawing();
             this.Updating = false;
@@ -1103,6 +1159,10 @@ namespace LAZYSHELL
                 case 0x1A:
                 case 0x1B:
                     asc.Param1 = 0x01;
+                    break;
+                case 0x47:
+                    asc.Param1 = (byte)(aniNumB1.Value - 0x60);
+                    Bits.SetShort(asc.CommandData, 2, (ushort)aniNumB2.Value);
                     break;
                 case 0x50:
                 case 0x51:
@@ -1208,7 +1268,11 @@ namespace LAZYSHELL
                     for (int i = 0, j = 0; j < 4; i++, j++)
                         Bits.SetBit(asc.CommandData, 1, j + 4, aniBits.GetItemChecked(j));
                     break;
-                case 0x5D:
+                                case 0x52:
+                    Bits.SetShort(asc.CommandData, 1, (ushort)aniNumB1.Value);
+                    Bits.SetShort(asc.CommandData, 3, (ushort)aniNumB2.Value);
+                    break;
+case 0x5D:
                     for (int i = 1, j = 0; j < 8; i *= 2, j++)
                         Bits.SetBit(asc.CommandData, 1, j, aniBits.GetItemChecked(j));
                     asc.Param2 = (byte)aniNumB1.Value;
@@ -1501,11 +1565,29 @@ namespace LAZYSHELL
         private void animationNum_ValueChanged(object sender, EventArgs e)
         {
             Cursor.Current = Cursors.WaitCursor;
+            if (IsWeaponCategory)
+            {
+                int snapped = SnapToNearestWeapon((int)animationNum.Value);
+                if (snapped != (int)animationNum.Value)
+                {
+                    animationNum.Value = snapped;
+                    return;
+                }
+            }
+            if (animationScripts[(int)animationNum.Value] == null)
+                return;
             animationScripts[(int)animationNum.Value].RefreshScript();
             //
             if (animationCategory.SelectedIndex == (int)AnimScriptType.MonsterAttacks)
             {
                 animationName.SelectedIndex = Model.AttackNames.GetSortedIndex(Index);
+                wrapper.ChangeScript(animationScripts[(int)animationNum.Value]);
+            }
+            else if (IsWeaponCategory)
+            {
+                int dropdownIndex = weaponItemIds.IndexOf((int)animationNum.Value);
+                if (dropdownIndex >= 0)
+                    animationName.SelectedIndex = dropdownIndex;
                 wrapper.ChangeScript(animationScripts[(int)animationNum.Value]);
             }
             else
@@ -1524,6 +1606,8 @@ namespace LAZYSHELL
         {
             if (animationCategory.SelectedIndex == (int)AnimScriptType.MonsterAttacks)
                 animationNum.Value = Model.AttackNames.GetUnsortedIndex(animationName.SelectedIndex);
+            else if (IsWeaponCategory && animationName.SelectedIndex >= 0 && animationName.SelectedIndex < weaponItemIds.Count)
+                animationNum.Value = weaponItemIds[animationName.SelectedIndex];
             else
                 animationNum.Value = animationName.SelectedIndex;
         }
@@ -1532,15 +1616,15 @@ namespace LAZYSHELL
             Bitmap bgimage = Model.MenuBG_;
             switch (animationCategory.SelectedIndex)
             {
-                case 0: if (e.Index < 0 || e.Index > 54) return; break;
+                case 0: if (e.Index < 0 || e.Index >= Model.BehaviorAnimMonsters.Length) return; break;
                 case 1: if (e.Index < 0 || e.Index > 44) return; break;
                 case 2: if (e.Index < 0 || e.Index > 128) return; break;
                 case 3: if (e.Index < 0 || e.Index > 15) return; break;
                 case 4: if (e.Index < 0 || e.Index > 80) return; break;
                 case 5: if (e.Index < 0 || e.Index > 31) return; break;
-                case 6: if (e.Index < 0 || e.Index > 35) return; break;
-                case 7: if (e.Index < 0 || e.Index > 35) return; break;
-                case 8: if (e.Index < 0 || e.Index > 35) return; break;
+                case 6: if (e.Index < 0 || e.Index >= weaponItemIds.Count) return; break;
+                case 7: if (e.Index < 0 || e.Index >= weaponItemIds.Count) return; break;
+                case 8: if (e.Index < 0 || e.Index >= weaponItemIds.Count) return; break;
                 case 9: if (e.Index < 0 || e.Index > 101) return; break;
                 case 10: if (e.Index < 0 || e.Index > 5) return; break;
                 case 11: if (e.Index < 0 || e.Index > 0) return; break;
@@ -1577,15 +1661,15 @@ namespace LAZYSHELL
                         temp = menuTextPreview.GetPreview(Model.FontMenu, Model.FontPaletteBattle.Palette, name, true);
                         break;
                     case 6: // weapons
-                        name = Model.ItemNames.GetUnsortedName(e.Index).ToCharArray();
+                        name = Model.ItemNames.GetUnsortedName(weaponItemIds[e.Index]).ToCharArray();
                         temp = menuTextPreview.GetPreview(Model.FontMenu, Model.FontPaletteBattle.Palette, name, true);
                         break;
                     case 7: // weapons miss sounds
-                        name = Model.ItemNames.GetUnsortedName(e.Index).ToCharArray();
+                        name = Model.ItemNames.GetUnsortedName(weaponItemIds[e.Index]).ToCharArray();
                         temp = menuTextPreview.GetPreview(Model.FontMenu, Model.FontPaletteBattle.Palette, name, true);
                         break;
                     case 8: // weapons timed-hit sounds
-                        name = Model.ItemNames.GetUnsortedName(e.Index).ToCharArray();
+                        name = Model.ItemNames.GetUnsortedName(weaponItemIds[e.Index]).ToCharArray();
                         temp = menuTextPreview.GetPreview(Model.FontMenu, Model.FontPaletteBattle.Palette, name, true);
                         break;
                     case 12: // weapons attack wrapper
@@ -1598,7 +1682,8 @@ namespace LAZYSHELL
                 }
                 //
                 Rectangle background = new Rectangle(0, e.Index * 15 % bgimage.Height, bgimage.Width, 15);
-                e.Graphics.DrawImage(bgimage, e.Bounds.X, e.Bounds.Y, background, GraphicsUnit.Pixel);
+                for (int dx = e.Bounds.X; dx < e.Bounds.Right; dx += bgimage.Width)
+                    e.Graphics.DrawImage(bgimage, dx, e.Bounds.Y, background, GraphicsUnit.Pixel);
                 // set the pixels
                 if ((e.State & DrawItemState.Selected) == DrawItemState.Selected)
                     e.DrawBackground();
@@ -2297,29 +2382,35 @@ namespace LAZYSHELL
             evtscr.WriteLine("*******\n");
             foreach (AnimationScript ans in Model.WeaponAnimations)
             {
-                evtscr.WriteLine("\nWEAPON {" + i.ToString("d3") + "} " + Model.ItemNames.GetUnsortedName(i).Substring(1).Trim() +
-                    "------------------------------------------------------------>\n");
-                foreach (AnimationCommand asc in ans.Commands)
+                if (ans != null)
                 {
-                    evtscr.Write((asc.Offset).ToString("X6") + ": ");
-                    evtscr.Write("{" + BitConverter.ToString(asc.CommandData) + "}\n");
-                    dumpAnimationLoop(asc, evtscr, 1);
+                    evtscr.WriteLine("\nWEAPON {" + i.ToString("d3") + "} " + Model.ItemNames.GetUnsortedName(i).Substring(1).Trim() +
+                        "------------------------------------------------------------>\n");
+                    foreach (AnimationCommand asc in ans.Commands)
+                    {
+                        evtscr.Write((asc.Offset).ToString("X6") + ": ");
+                        evtscr.Write("{" + BitConverter.ToString(asc.CommandData) + "}\n");
+                        dumpAnimationLoop(asc, evtscr, 1);
+                    }
                 }
                 i++;
             }
             i = 0;
-            evtscr.WriteLine("\n*******");
-            evtscr.WriteLine("WEAPONS");
-            evtscr.WriteLine("*******\n");
+            evtscr.WriteLine("\n*************");
+            evtscr.WriteLine("WEAPON SOUNDS");
+            evtscr.WriteLine("*************\n");
             foreach (AnimationScript ans in Model.WeaponSoundScripts)
             {
-                evtscr.WriteLine("\nSOUND {" + i.ToString("d3") + "} " + Model.ItemNames.GetUnsortedName(i).Substring(1).Trim() +
-                    "------------------------------------------------------------>\n");
-                foreach (AnimationCommand asc in ans.Commands)
+                if (ans != null)
                 {
-                    evtscr.Write((asc.Offset).ToString("X6") + ": ");
-                    evtscr.Write("{" + BitConverter.ToString(asc.CommandData) + "}\n");
-                    dumpAnimationLoop(asc, evtscr, 1);
+                    evtscr.WriteLine("\nSOUND {" + i.ToString("d3") + "} " + Model.ItemNames.GetUnsortedName(i).Substring(1).Trim() +
+                        "------------------------------------------------------------>\n");
+                    foreach (AnimationCommand asc in ans.Commands)
+                    {
+                        evtscr.Write((asc.Offset).ToString("X6") + ": ");
+                        evtscr.Write("{" + BitConverter.ToString(asc.CommandData) + "}\n");
+                        dumpAnimationLoop(asc, evtscr, 1);
+                    }
                 }
                 i++;
             }

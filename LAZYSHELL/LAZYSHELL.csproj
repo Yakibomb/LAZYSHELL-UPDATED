@@ -73,11 +73,13 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="!Static\RomConfig.cs" />
     <Compile Include="!Static\BRR.cs" />
     <Compile Include="!Static\Enums.cs" />
     <Compile Include="!Static\Help.cs" />
     <Compile Include="!Static\NewCursors.cs" />
     <Compile Include="!Universal\Element.cs" />
+    <Compile Include="!Universal\RangeListEditor.cs" />
     <Compile Include="!Universal\History.cs" />
     <Compile Include="!Universal\Tilemap.cs" />
     <Compile Include="!Universal\ToolTipLabel.cs">
@@ -452,6 +454,9 @@
     <Compile Include="Editors\GraphicEditor.Designer.cs">
       <DependentUpon>GraphicEditor.cs</DependentUpon>
     </Compile>
+    <Compile Include="Editor.Levels\LevelEventPalettes.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Editor.Levels\LevelsSolidTiles.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -481,6 +486,9 @@
     </Compile>
     <Compile Include="Editors\PaletteEditor.Designer.cs">
       <DependentUpon>PaletteEditor.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Editors\EventPalettePreviewForm.cs">
+      <SubType>Form</SubType>
     </Compile>
     <Compile Include="!Universal\Solidity.cs" />
     <Compile Include="Editors\TileEditor.cs">
@@ -567,6 +575,7 @@
     <Compile Include="!Universal\Tileset.cs" />
     <Compile Include="Editor.Levels\Levels\LevelTemplate.cs" />
     <Compile Include="!Static\Lists.cs" />
+    <Compile Include="!Static\ListsDefaults.cs" />
     <Compile Include="Editor.Intro\MainTitle.cs">
       <SubType>Form</SubType>
     </Compile>

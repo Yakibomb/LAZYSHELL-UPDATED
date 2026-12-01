@@ -131,7 +131,7 @@ namespace LAZYSHELL
             0});
             this.packetNum.Location = new System.Drawing.Point(184, 2);
             this.packetNum.Maximum = new decimal(new int[] {
-            79,
+            255,
             0,
             0,
             0});

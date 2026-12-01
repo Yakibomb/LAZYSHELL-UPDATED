@@ -811,5 +811,6 @@ namespace LAZYSHELL.Properties {
                 this["NotePathCustomList"] = value;
             }
         }
+
     }
 }

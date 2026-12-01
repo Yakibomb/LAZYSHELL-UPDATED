@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
@@ -30,7 +30,6 @@ namespace LAZYSHELL
             }
         }
         private Settings settings = Settings.Default;
-        private ListViewColumnSorter lvwColumnSorter = new ListViewColumnSorter();
         // constructor
         public SettingsEditor()
         {
@@ -71,9 +70,8 @@ namespace LAZYSHELL
                 visualThemeStandard.Checked = true;
                 Application.VisualStyleState = System.Windows.Forms.VisualStyles.VisualStyleState.NoneEnabled;
             }
-            
-
         }
+
         // event handlers
         private void buttonCustomDirectory_Click(object sender, EventArgs e)
         {
@@ -111,6 +109,7 @@ namespace LAZYSHELL
             else if (romDirectory.Checked)
                 settings.BackupROMDirectory = "";
             settings.VisualThemeSystem = visualThemeSystem.Checked;
+
             settings.Save();
         }
         private void buttonOK_Click(object sender, EventArgs e)
@@ -122,6 +121,5 @@ namespace LAZYSHELL
         {
             this.Close();
         }
-
     }
 }

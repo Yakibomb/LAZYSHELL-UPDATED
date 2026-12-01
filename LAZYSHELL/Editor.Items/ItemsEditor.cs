@@ -50,14 +50,15 @@ namespace LAZYSHELL
         // functions
         public void Assemble()
         {
-            // Assemble the Model.Items
-            int i;
-            int length = 0x3120;
-            for (i = 0; i < Model.Items.Length && length + (Model.Items[i].RawDescription != null ? Model.Items[i].RawDescription.Length : 0) < 0x40f1; i++)
-                Model.Items[i].Assemble(ref length);
-            length = 0xED44;
-            for (; i < Model.Items.Length && length + (Model.Items[i].RawDescription != null ? Model.Items[i].RawDescription.Length : 0) < 0xffff; i++)
-                Model.Items[i].Assemble(ref length);
+            // Assemble the Model.Items using configurable description ranges
+            int i = 0;
+            var itemRanges = RomConfig.ItemDescriptionRanges;
+            foreach (var range in itemRanges)
+            {
+                int length = range.Start;
+                for (; i < Model.Items.Length && length + (Model.Items[i].RawDescription != null ? Model.Items[i].RawDescription.Length : 0) < range.End; i++)
+                    Model.Items[i].Assemble(ref length);
+            }
             if (i != Model.Items.Length)
                 MessageBox.Show("Not enough space to save all item descriptions.");
             foreach (Shop shop in Model.Shops)

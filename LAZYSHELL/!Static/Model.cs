@@ -33,6 +33,20 @@ namespace LAZYSHELL
         public static Program Program { get { return program; } set { program = value; } }
         private static byte[] rom;
         public static byte[] ROM { get { return rom; } set { rom = value; } }
+
+        // Detect if this is a randomizer ROM with expanded data structures
+        // Vanilla SMRPG is exactly 4MB (0x400000 bytes)
+        // Randomizer ROMs are larger due to expanded tables
+        public static bool IsRandomizerROM
+        {
+            get
+            {
+                if (rom == null || rom.Length == 0)
+                    return false;
+                return rom.Length > 0x400000;
+            }
+        }
+
         private static ProjectDB project;
         public static ProjectDB Project
         {
@@ -846,7 +860,7 @@ namespace LAZYSHELL
             {
                 if (npcProperties == null)
                 {
-                    npcProperties = new NPCProperties[512];
+                    npcProperties = new NPCProperties[RomConfig.NPCPropertiesCount];
                     for (int i = 0; i < npcProperties.Length; i++)
                         npcProperties[i] = new NPCProperties(i);
                 }
@@ -860,7 +874,7 @@ namespace LAZYSHELL
             {
                 if (npcSpritePartitions == null)
                 {
-                    npcSpritePartitions = new Partitions[120];
+                    npcSpritePartitions = new Partitions[RomConfig.PartitionCount];
                     for (int i = 0; i < npcSpritePartitions.Length; i++)
                         npcSpritePartitions[i] = new Partitions(i);
                 }
@@ -1406,6 +1420,21 @@ namespace LAZYSHELL
         private static AnimationScript[] bonusMessageAnimations;
         private static AnimationScript[] toadTutorialScript;
         private static AnimationScript[] weaponWrapperAnimations;
+        private static List<int> weaponItemIds;
+        public static List<int> WeaponItemIds
+        {
+            get
+            {
+                if (weaponItemIds == null)
+                {
+                    weaponItemIds = new List<int>();
+                    for (int i = 0; i < Items.Length; i++)
+                        if (Items[i].ItemType == 0)
+                            weaponItemIds.Add(i);
+                }
+                return weaponItemIds;
+            }
+        }
         public static BattleScript[] BattleScripts
         {
             get
@@ -1538,7 +1567,12 @@ namespace LAZYSHELL
             {
                 if (behaviorAnimMonsters == null)
                 {
-                    behaviorAnimMonsters = new AnimationScript[54];
+                    // Count is determined by unique behavior offsets found in ROM
+                    // Create a temporary AnimationScript to trigger offset building
+                    var temp = new AnimationScript(0, 0);
+                    int count = temp.BehaviorOffsetCount;
+
+                    behaviorAnimMonsters = new AnimationScript[count];
                     for (int i = 0; i < behaviorAnimMonsters.Length; i++)
                         behaviorAnimMonsters[i] = new AnimationScript(i, 0);
                 }
@@ -1546,13 +1580,101 @@ namespace LAZYSHELL
             }
             set { behaviorAnimMonsters = value; }
         }
+        private static string[] monsterBehaviorLabels;
+        public static string[] MonsterBehaviorLabels
+        {
+            get
+            {
+                if (monsterBehaviorLabels == null)
+                    BuildMonsterBehaviorLabels();
+                return monsterBehaviorLabels;
+            }
+        }
+        private static void BuildMonsterBehaviorLabels()
+        {
+            byte[] rom = ROM;
+            string[] functionNames = new string[] {
+                "Initialize in battle", "Idle/On hit", "Cast spell",
+                "Approach target", "Escape", "Object sequences"
+            };
+            // Read 256 two-byte pointers from 0x350202
+            var monsterPointers = new ushort[256];
+            for (int i = 0; i < 256; i++)
+                monsterPointers[i] = Bits.GetShort(rom, 0x350202 + i * 2);
+            // Find unique behaviour set pointers, sorted ascending
+            var uniqueSetValues = new List<ushort>();
+            foreach (ushort ptr in monsterPointers)
+                if (!uniqueSetValues.Contains(ptr)) uniqueSetValues.Add(ptr);
+            uniqueSetValues.Sort();
+            // Map pointer value to set index
+            var ptrToSetIndex = new Dictionary<ushort, int>();
+            for (int i = 0; i < uniqueSetValues.Count; i++)
+                ptrToSetIndex[uniqueSetValues[i]] = i;
+            // Read 6 downstream pointers per behaviour set, track which sets/functions use each
+            // Apply same validation as AnimationScript.BuildBehaviorOffsets
+            var downstreamData = new Dictionary<int, List<KeyValuePair<int, string>>>();
+            foreach (ushort setPtr in uniqueSetValues)
+            {
+                int setIndex = ptrToSetIndex[setPtr];
+                int setAddr = 0x350000 + setPtr;
+                // Validate set pointer bounds (same filter as BuildBehaviorOffsets)
+                if (setAddr < 0x350000 || setAddr + 12 > rom.Length)
+                    continue;
+                for (int j = 0; j < 6; j++)
+                {
+                    ushort downstream = Bits.GetShort(rom, setAddr + j * 2);
+                    int downstreamAddr = 0x350000 + downstream;
+                    // Validate downstream address bounds
+                    if (downstreamAddr < 0x350000 || downstreamAddr >= rom.Length)
+                        continue;
+                    if (!downstreamData.ContainsKey(downstreamAddr))
+                        downstreamData[downstreamAddr] = new List<KeyValuePair<int, string>>();
+                    downstreamData[downstreamAddr].Add(new KeyValuePair<int, string>(setIndex, functionNames[j]));
+                }
+            }
+            // Sort unique downstream addresses (matches AnimationScript.BuildBehaviorOffsets order)
+            var sortedDownstream = new List<int>(downstreamData.Keys);
+            sortedDownstream.Sort();
+            // Build labels
+            monsterBehaviorLabels = new string[sortedDownstream.Count];
+            for (int i = 0; i < sortedDownstream.Count; i++)
+            {
+                int addr = sortedDownstream[i];
+                var usages = downstreamData[addr];
+                // Group by function name
+                var grouped = new Dictionary<string, List<int>>();
+                foreach (var usage in usages)
+                {
+                    if (!grouped.ContainsKey(usage.Value))
+                        grouped[usage.Value] = new List<int>();
+                    if (!grouped[usage.Value].Contains(usage.Key))
+                        grouped[usage.Value].Add(usage.Key);
+                }
+                // Build label parts
+                var parts = new List<string>();
+                foreach (var kvp in grouped)
+                {
+                    kvp.Value.Sort();
+                    var nums = new List<string>();
+                    foreach (int v in kvp.Value)
+                        nums.Add(v.ToString());
+                    parts.Add(kvp.Key + " (sprite behaviour " + string.Join(", ", nums.ToArray()) + ")");
+                }
+                monsterBehaviorLabels[i] = string.Join("; ", parts.ToArray());
+            }
+        }
         public static AnimationScript[] BehaviorAnimAllies
         {
             get
             {
                 if (behaviorAnimAllies == null)
                 {
-                    behaviorAnimAllies = new AnimationScript[2];
+                    // Count is determined by unique character behavior offsets found in ROM
+                    // Create a temporary AnimationScript to trigger offset building
+                    var temp = new AnimationScript(0, 13);
+                    int count = temp.CharacterBehaviorCount;
+
+                    behaviorAnimAllies = new AnimationScript[count];
                     for (int i = 0; i < behaviorAnimAllies.Length; i++)
                         behaviorAnimAllies[i] = new AnimationScript(i, 13);
                 }
@@ -1580,9 +1702,10 @@ namespace LAZYSHELL
             {
                 if (weaponAnimations == null)
                 {
-                    weaponAnimations = new AnimationScript[36];
-                    for (int i = 0; i < weaponAnimations.Length; i++)
-                        weaponAnimations[i] = new AnimationScript(i, 6);
+                    int maxId = WeaponItemIds.Count > 0 ? WeaponItemIds[WeaponItemIds.Count - 1] : 0;
+                    weaponAnimations = new AnimationScript[maxId + 1];
+                    for (int seq = 0; seq < WeaponItemIds.Count; seq++)
+                        weaponAnimations[WeaponItemIds[seq]] = new AnimationScript(seq, 6);
                 }
                 return weaponAnimations;
             }
@@ -1594,9 +1717,10 @@ namespace LAZYSHELL
             {
                 if (weaponSoundScripts == null)
                 {
-                    weaponSoundScripts = new AnimationScript[36];
-                    for (int i = 0; i < weaponSoundScripts.Length; i++)
-                        weaponSoundScripts[i] = new AnimationScript(i, 7);
+                    int maxId = WeaponItemIds.Count > 0 ? WeaponItemIds[WeaponItemIds.Count - 1] : 0;
+                    weaponSoundScripts = new AnimationScript[maxId + 1];
+                    for (int seq = 0; seq < WeaponItemIds.Count; seq++)
+                        weaponSoundScripts[WeaponItemIds[seq]] = new AnimationScript(seq, 7);
                 }
                 return weaponSoundScripts;
             }
@@ -1608,9 +1732,10 @@ namespace LAZYSHELL
             {
                 if (weaponTimedHitScripts == null)
                 {
-                    weaponTimedHitScripts = new AnimationScript[36];
-                    for (int i = 0; i < weaponTimedHitScripts.Length; i++)
-                        weaponTimedHitScripts[i] = new AnimationScript(i, 8);
+                    int maxId = WeaponItemIds.Count > 0 ? WeaponItemIds[WeaponItemIds.Count - 1] : 0;
+                    weaponTimedHitScripts = new AnimationScript[maxId + 1];
+                    for (int seq = 0; seq < WeaponItemIds.Count; seq++)
+                        weaponTimedHitScripts[WeaponItemIds[seq]] = new AnimationScript(seq, 8);
                 }
                 return weaponTimedHitScripts;
             }
@@ -1699,7 +1824,7 @@ namespace LAZYSHELL
             {
                 if (animations == null)
                 {
-                    animations = new Animation[444];
+                    animations = new Animation[1024];
                     for (int i = 0; i < animations.Length; i++)
                         animations[i] = new Animation(i);
                 }
@@ -1726,7 +1851,8 @@ namespace LAZYSHELL
             get
             {
                 if (spriteGraphics == null)
-                    spriteGraphics = Bits.GetBytes(rom, 0x280000, 0xB4000);
+                    // Expanded to 0xF87C0 to cover sprite tiles from 0x374660-0x3787C0
+                    spriteGraphics = Bits.GetBytes(rom, RomConfig.SpriteGraphicsBaseAddress, RomConfig.SpriteGraphicsTotalSize);
                 return spriteGraphics;
             }
             set { spriteGraphics = value; }
@@ -1739,7 +1865,7 @@ namespace LAZYSHELL
             {
                 if (npcPackets == null)
                 {
-                    npcPackets = new NPCPacket[80];
+                    npcPackets = new NPCPacket[RomConfig.NPCPacketCount];
                     for (int i = 0; i < npcPackets.Length; i++)
                         npcPackets[i] = new NPCPacket(i);
                 }
@@ -2901,6 +3027,14 @@ namespace LAZYSHELL
             dummy = WorldMapBackgroundPalette;
             dummy = WorldMapBackgroundTileset;
         }
+        public static void ClearSpellNames()
+        {
+            spellNames = null;
+        }
+        public static void ClearItemNames()
+        {
+            itemNames = null;
+        }
         public static void ClearModel()
         {
             actionScripts = null;
@@ -3032,6 +3166,8 @@ namespace LAZYSHELL
             titleSpritePalettes = null;
             titleTileSet = null;
             toadTutorialScript = null;
+            weaponItemIds = null;
+            monsterBehaviorLabels = null;
             weaponAnimations = null;
             weaponSoundScripts = null;
             weaponTimedHitScripts = null;
@@ -3071,6 +3207,7 @@ namespace LAZYSHELL
             ELists.Add(new EList("Effects", Lists.Copy(Lists.EffectNames)));
             ELists.Add(new EList("Shops", Lists.Copy(Lists.ShopNames)));
             ELists.Add(new EList("World Maps", Lists.Copy(Lists.WorldMapNames)));
+            ELists.Add(new EList("Packets", Lists.Copy(Lists.NPCPackets)));
             //
                 Keystrokes = Lists.Copy(Lists.Keystrokes);
             KeystrokesMenu = Lists.Copy(Lists.KeystrokesMenu);
@@ -3094,27 +3231,43 @@ namespace LAZYSHELL
         }
         private static void TransferListCollection(EList elist, string name)
         {
+            string[] src = elist.Labels;
             switch (name)
             {
-                case "Levels": elist.Labels.CopyTo(Lists.LevelNames, 0); break;
-                case "Action Scripts": elist.Labels.CopyTo(Lists.ActionLabels, 0); break;
-                case "Battle Events": elist.Labels.CopyTo(Lists.BattleEventNames, 0); break;
-                case "Monster Behavior Animations": elist.Labels.CopyTo(Lists.MonsterBehaviors, 0); break;
-                case "Battlefields": elist.Labels.CopyTo(Lists.BattlefieldNames, 0); break;
-                case "Effects": elist.Labels.CopyTo(Lists.EffectNames, 0); break;
-                case "Event Scripts": elist.Labels.CopyTo(Lists.EventLabels, 0); break;
-                case "Graphic Sets": elist.Labels.CopyTo(Lists.GraphicSetNames, 0); break;
-                case "Samples": elist.Labels.CopyTo(Lists.SampleNames, 0); break;
-                case "Shops": elist.Labels.CopyTo(Lists.ShopNames, 0); break;
-                case "Solidity Maps": elist.Labels.CopyTo(Lists.SolidityMapNames, 0); break;
-                case "Songs": elist.Labels.CopyTo(Lists.MusicNames, 0); break;
-                case "Sound FX (Event)": elist.Labels.CopyTo(Lists.SoundNames, 0); break;
-                case "Sound FX (Battle)": elist.Labels.CopyTo(Lists.BattleSoundNames, 0); break;
-                case "Sprites": elist.Labels.CopyTo(Lists.SpriteNames, 0); break;
-                case "Tilesets": elist.Labels.CopyTo(Lists.TileSetNames, 0); break;
-                case "Tilemaps": elist.Labels.CopyTo(Lists.TileMapNames, 0); break;
-                case "World Maps": elist.Labels.CopyTo(Lists.WorldMapNames, 0); break;
+                case "Levels": SafeCopyLabels(src, Lists.LevelNames); break;
+                case "Action Scripts": SafeCopyLabels(src, Lists.ActionLabels); break;
+                case "Battle Events": SafeCopyLabels(src, Lists.BattleEventNames); break;
+                case "Monster Behavior Animations": SafeCopyLabels(src, Lists.MonsterBehaviors); break;
+                case "Battlefields": SafeCopyLabels(src, Lists.BattlefieldNames); break;
+                case "Effects": SafeCopyLabels(src, Lists.EffectNames); break;
+                case "Event Scripts": SafeCopyLabels(src, Lists.EventLabels); break;
+                case "Graphic Sets": SafeCopyLabels(src, Lists.GraphicSetNames); break;
+                case "Samples": SafeCopyLabels(src, Lists.SampleNames); break;
+                case "Shops": SafeCopyLabels(src, Lists.ShopNames); break;
+                case "Solidity Maps": SafeCopyLabels(src, Lists.SolidityMapNames); break;
+                case "Songs": SafeCopyLabels(src, Lists.MusicNames); break;
+                case "Sound FX (Event)": SafeCopyLabels(src, Lists.SoundNames); break;
+                case "Sound FX (Battle)": SafeCopyLabels(src, Lists.BattleSoundNames); break;
+                case "Sprites": SafeCopyLabels(src, Lists.SpriteNames); break;
+                case "Tilesets": SafeCopyLabels(src, Lists.TileSetNames); break;
+                case "Tilemaps": SafeCopyLabels(src, Lists.TileMapNames); break;
+                case "World Maps": SafeCopyLabels(src, Lists.WorldMapNames); break;
+                case "Packets":
+                    // Packets array is variable-size; resize to match source if needed
+                    if (src.Length > Lists.NPCPackets.Length)
+                    {
+                        string[] resized = new string[src.Length];
+                        Array.Copy(Lists.NPCPackets, resized, Lists.NPCPackets.Length);
+                        Lists.NPCPackets = resized;
+                    }
+                    SafeCopyLabels(src, Lists.NPCPackets);
+                    break;
             }
+        }
+        private static void SafeCopyLabels(string[] source, string[] dest)
+        {
+            int count = Math.Min(source.Length, dest.Length);
+            Array.Copy(source, dest, count);
         }
         public static bool CheckLoadedProject()
         {

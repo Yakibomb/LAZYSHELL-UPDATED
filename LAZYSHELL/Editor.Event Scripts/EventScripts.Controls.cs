@@ -543,37 +543,43 @@ namespace LAZYSHELL
                     break;
                 case 0x89:
                     groupBoxA.Text = commandText;
-                    labelEvtA1.Text = "Type";
-                    labelEvtA2.Text = "Duration";
+                    labelEvtA1.Text = "Palette row";
+                    labelEvtA2.Text = "Type";
                     labelEvtA3.Text = "Palette set";
-                    labelEvtA4.Text = "Palette row";
-                    evtNameA1.Items.AddRange(new string[] { "nothing", "glow", "set to", "fade to" });
+                    labelEvtA4.Text = "Duration";
+                    evtNameA1.Items.AddRange(Lists.PaletteRowNames);
                     evtNameA1.Enabled = true;
-                    evtNumA2.Maximum = 15; evtNumA2.Enabled = true;
+                    evtNameA2.Items.AddRange(new string[] { "nothing", "glow", "set to", "fade to" });
+                    evtNameA2.Enabled = true;
                     evtNumA3.Enabled = true;
-                    evtNumA4.Maximum = 16; evtNumA4.Enabled = true;
-                    evtEffects.Enabled = true;
+                    evtNumA4.Maximum = 15; evtNumA4.Enabled = true;
                     //
+                    evtNameA1.SelectedIndex = Math.Min((int)esc.Param2, 15);
                     switch (esc.Param1 & 0xE0)
                     {
-                        case 0x60: evtNameA1.SelectedIndex = 1; break;
-                        case 0xC0: evtNameA1.SelectedIndex = 2; break;
-                        case 0xE0: evtNameA1.SelectedIndex = 3; break;
-                        default: evtNameA1.SelectedIndex = 0; break;
+                        case 0x60: evtNameA2.SelectedIndex = 1; break;
+                        case 0xC0: evtNameA2.SelectedIndex = 2; break;
+                        case 0xE0: evtNameA2.SelectedIndex = 3; break;
+                        default: evtNameA2.SelectedIndex = 0; break;
                     }
-                    evtNumA2.Value = esc.Param1 & 0x0F;
                     evtNumA3.Value = esc.Param3;
-                    evtNumA4.Value = esc.Param2;
+                    evtNumA4.Value = esc.Param1 & 0x0F;
+                    UpdateEventPalettePreview((int)evtNumA3.Value, 1);
                     break;
                 case 0x8A:
                     groupBoxA.Text = commandText;
+                    labelEvtA1.Text = "Starting at row:";
+                    evtNameA1.Items.AddRange(Lists.PaletteRowNames);
+                    evtNameA1.Enabled = true;
                     labelEvtA3.Text = "Palette set";
-                    labelEvtA4.Text = "Row 0 to";
+                    labelEvtA4.Text = "Total rows";
                     evtNumA3.Enabled = true;
                     evtNumA4.Maximum = 16; evtNumA4.Minimum = 1; evtNumA4.Enabled = true;
                     //
+                    evtNameA1.SelectedIndex = esc.Param1 & 0x0F;
                     evtNumA3.Value = esc.Param2;
                     evtNumA4.Value = (esc.Param1 >> 4) + 1;
+                    UpdateEventPalettePreview((int)evtNumA3.Value, (int)evtNumA4.Value);
                     break;
                 case 0x87:
                 case 0x8F:
@@ -616,11 +622,11 @@ namespace LAZYSHELL
                     labelEvtA3.Text = "Tempo change";
                     labelEvtA4.Text = "Time stretch";
                     evtNameA1.Items.AddRange(new string[] { "slow down", "speed up" }); evtNameA1.Enabled = true;
-                    evtNumA3.Enabled = true; evtNumA3.Maximum = 127;
+                    evtNumA3.Enabled = true; evtNumA3.Maximum = 128;
                     evtNumA4.Enabled = true;
                     //
                     evtNameA1.SelectedIndex = (esc.Param2 & 0x80) == 0x80 ? 1 : 0;
-                    evtNumA3.Value = Math.Abs((sbyte)esc.Param2);
+                    evtNumA3.Value = (esc.Param2 & 0x80) == 0x80 ? 256 - esc.Param2 : esc.Param2;
                     evtNumA4.Value = esc.Param1;
                     break;
                 case 0x98:
@@ -629,11 +635,11 @@ namespace LAZYSHELL
                     labelEvtA3.Text = "Pitch change";
                     labelEvtA4.Text = "Time stretch";
                     evtNameA1.Items.AddRange(new string[] { "raise", "lower" }); evtNameA1.Enabled = true;
-                    evtNumA3.Enabled = true; evtNumA3.Maximum = 127;
+                    evtNumA3.Enabled = true; evtNumA3.Maximum = 128;
                     evtNumA4.Enabled = true;
                     //
                     evtNameA1.SelectedIndex = (esc.Param2 & 0x80) == 0x80 ? 1 : 0;
-                    evtNumA3.Value = Math.Abs((sbyte)esc.Param2);
+                    evtNumA3.Value = (esc.Param2 & 0x80) == 0x80 ? 256 - esc.Param2 : esc.Param2;
                     evtNumA4.Value = esc.Param1;
                     break;
                 case 0x9C:
@@ -1441,20 +1447,20 @@ namespace LAZYSHELL
                         Bits.SetBit(esc.CommandData, 1, i, evtEffects.GetItemChecked(i));
                     break;
                 case 0x89:
-                    switch (evtNameA1.SelectedIndex)
+                    switch (evtNameA2.SelectedIndex)
                     {
                         case 1: esc.Param1 = 0x60; break;
                         case 2: esc.Param1 = 0xC0; break;
                         case 3: esc.Param1 = 0xE0; break;
                         default: esc.Param1 = 0x00; break;
                     }
-                    esc.Param1 &= 0xF0; esc.Param1 |= (byte)evtNumA2.Value;
+                    esc.Param1 &= 0xF0; esc.Param1 |= (byte)evtNumA4.Value;
                     esc.Param3 = (byte)evtNumA3.Value;
-                    esc.Param2 = (byte)evtNumA4.Value;
+                    esc.Param2 = (byte)evtNameA1.SelectedIndex;
                     break;
                 case 0x8A:
                     esc.Param2 = (byte)evtNumA3.Value;
-                    esc.Param1 = (byte)(((byte)evtNumA4.Value << 4) - 1);
+                    esc.Param1 = (byte)((((int)evtNumA4.Value - 1) << 4) | evtNameA1.SelectedIndex);
                     break;
                 case 0x87:
                 case 0x8F:
@@ -1791,11 +1797,36 @@ namespace LAZYSHELL
                     for (int i = 1, j = 0; j < 8; i *= 2, j++)
                         evtEffects.SetItemChecked(j, (asc.Param1 & i) == i);
                     break;
+                case 0x11:
+                case 0x12:
+                case 0x14:
+                    groupBoxB.Text = commandText;
+                    evtEffects.Items.AddRange(new string[]
+                        {
+                            "bit 0", "bit 1", "bit 2", "bit 3",
+                            "bit 4", "bit 5", "bit 6", "bit 7",
+                        });
+                    evtEffects.Enabled = true;
+                    for (int i = 1, j = 0; j < 8; i *= 2, j++)
+                        evtEffects.SetItemChecked(j, (asc.Param1 & i) == i);
+                    break;
                 case 0x13:
                     groupBoxA.Text = commandText;
                     labelEvtA3.Text = "VRAM priority";
                     evtNumA3.Maximum = 3; evtNumA3.Enabled = true;
                     evtNumA3.Value = asc.Param1;
+                    break;
+                case 0x3C:
+                    groupBoxA.Text = commandText;
+                    labelEvtA3.Text = "Value 1";
+                    labelEvtA4.Text = "Value 2";
+                    labelEvtC1.Text = "Jump to";
+                    evtNumA3.Enabled = true;
+                    evtNumA4.Enabled = true;
+                    evtNumC1.Hexadecimal = true; evtNumC1.Maximum = 0xFFFF; evtNumC1.Enabled = true;
+                    evtNumA3.Value = asc.Param1;
+                    evtNumA4.Value = asc.Param2;
+                    evtNumC1.Value = Bits.GetShort(asc.CommandData, 3);
                     break;
                 case 0x3D:
                     groupBoxA.Text = commandText;
@@ -2325,7 +2356,7 @@ namespace LAZYSHELL
                     groupBoxA.Text = commandText;
                     labelEvtA1.Text = "Level";
                     labelEvtA2.Text = "Object";
-                    if (esc.Opcode == 0xF8)
+                    if (asc.Opcode == 0xF8)
                         labelEvtC1.Text = "Jump to";
                     evtNameA1.Items.AddRange(Lists.Numerize(Lists.LevelNames));
                     evtNameA1.DropDownWidth = 500;
@@ -2337,7 +2368,7 @@ namespace LAZYSHELL
                     else
                         evtEffects.Items.AddRange(new object[] { "is present" });
                     evtEffects.Enabled = true;
-                    if (esc.Opcode == 0xF8)
+                    if (asc.Opcode == 0xF8)
                         evtNumC1.Enabled = true; evtNumC1.Hexadecimal = true; evtNumC1.Maximum = 0xFFFF;
                     //
                     evtNumA1.Value = Bits.GetShort(asc.CommandData, 1) & 0x1FF;
@@ -2416,6 +2447,30 @@ namespace LAZYSHELL
                             evtNameA1.Items.AddRange(Lists.SoundNames); evtNameA1.Enabled = true;
                             evtNameA1.SelectedIndex = asc.Param2;
                             break;
+                        // Objects
+                        case 0x3D:         // If object in air...
+                            groupBoxA.Text = commandText;
+                            labelEvtA1.Text = "Object";
+                            labelEvtC1.Text = "Jump to";
+                            evtNameA1.Items.AddRange(Lists.ObjectNames); evtNameA1.Enabled = true;
+                            evtNumC1.Hexadecimal = true; evtNumC1.Maximum = 0xFFFF; evtNumC1.Enabled = true;
+                            evtNameA1.SelectedIndex = asc.Param2;
+                            evtNumC1.Value = Bits.GetShort(asc.CommandData, 3);
+                            break;
+                        case 0x3E:         // Create NPC + event @ coords of $7010-15
+                            groupBoxA.Text = commandText;
+                            labelEvtA1.Text = "Event";
+                            labelEvtA2.Text = "Packet";
+                            groupBoxC.Text = "If null...";
+                            labelEvtC1.Text = "Jump to";
+                            evtNumA1.Maximum = 0xFFFF; evtNumA1.Enabled = true;
+                            evtNameA2.Items.AddRange(Lists.Numerize(Lists.NPCPackets)); evtNameA2.Enabled = true;
+                            evtNameA2.DropDownWidth = 200;
+                            evtNumC1.Hexadecimal = true; evtNumC1.Maximum = 0xFFFF; evtNumC1.Enabled = true;
+                            evtNameA2.SelectedIndex = asc.Param2;
+                            evtNumA1.Value = Bits.GetShort(asc.CommandData, 3);
+                            evtNumC1.Value = Bits.GetShort(asc.CommandData, 5);
+                            break;
                     }
                     break;
             }
@@ -2431,12 +2486,20 @@ namespace LAZYSHELL
                 case 0x0A:
                 case 0x0B:
                 case 0x0C:
+                case 0x11:
+                case 0x12:
+                case 0x14:
                 case 0x15:
                     for (int i = 0; i < 8; i++)
                         Bits.SetBit(asc.CommandData, 1, i, evtEffects.GetItemChecked(i));
                     break;
                 case 0x13:
                     asc.Param1 = (byte)evtNumA3.Value;
+                    break;
+                case 0x3C:
+                    asc.Param1 = (byte)evtNumA3.Value;
+                    asc.Param2 = (byte)evtNumA4.Value;
+                    Bits.SetShort(asc.CommandData, 3, (ushort)evtNumC1.Value);
                     break;
                 case 0x3D:
                     Bits.SetShort(asc.CommandData, 1, (ushort)evtNumA3.Value);
@@ -2772,6 +2835,16 @@ namespace LAZYSHELL
                         case 0x9E:
                             asc.Param2 = (byte)evtNameA1.SelectedIndex;
                             break;
+                        // Objects
+                        case 0x3D:
+                            asc.Param2 = (byte)evtNameA1.SelectedIndex;
+                            Bits.SetShort(asc.CommandData, 3, (ushort)evtNumC1.Value);
+                            break;
+                        case 0x3E:
+                            asc.Param2 = (byte)evtNameA2.SelectedIndex;
+                            Bits.SetShort(asc.CommandData, 3, (ushort)evtNumA1.Value);
+                            Bits.SetShort(asc.CommandData, 5, (ushort)evtNumC1.Value);
+                            break;
                     }
                     break;
             }
@@ -2791,6 +2864,9 @@ namespace LAZYSHELL
             evtNumC1.Maximum = 255; evtNumC1.Hexadecimal = false; evtNumC1.Value = 0; evtNumC1.Enabled = false;
             evtNumC2.Maximum = 255; evtNumC2.Value = 0; evtNumC2.Enabled = false;
             evtEffects.Height = 68; evtEffects.ColumnWidth = 132; evtEffects.Items.Clear(); evtEffects.Enabled = false;
+            evtNumA5.Maximum = 255; evtNumA5.Hexadecimal = false; evtNumA5.Minimum = 0; evtNumA5.Value = 0; evtNumA5.Enabled = false;
+            panelEvtPalettePreview.Visible = false;
+            evtPalettePreview.Image = null;
             groupBoxA.Text = "";
             groupBoxB.Text = "";
             groupBoxC.Text = "";
@@ -2798,6 +2874,7 @@ namespace LAZYSHELL
             labelEvtA2.Text = "";
             labelEvtA3.Text = "";
             labelEvtA4.Text = "";
+            labelEvtA5.Text = "";
             labelEvtC1.Text = "";
             labelEvtC2.Text = "";
             this.Updating = false;
@@ -2809,7 +2886,8 @@ namespace LAZYSHELL
             labelEvtA1.Text != "" ||
             labelEvtA2.Text != "" ||
             labelEvtA3.Text != "" ||
-            labelEvtA4.Text != "";
+            labelEvtA4.Text != "" ||
+            labelEvtA5.Text != "";
             groupBoxB.Visible =
                 groupBoxB.Text != "" ||
                 evtEffects.Items.Count > 0;
@@ -2820,6 +2898,7 @@ namespace LAZYSHELL
             panelEvtA1.Visible = evtNumA1.Enabled || evtNameA1.Enabled;
             panelEvtA2.Visible = evtNumA2.Enabled || evtNameA2.Enabled;
             panelEvtA3_4.Visible = evtNumA3.Enabled || evtNumA4.Enabled;
+            panelEvtA5.Visible = evtNumA5.Enabled;
             if (evtEffects.Items.Count < 4)
                 evtEffects.Height = evtEffects.Items.Count * 16 + 4;
             else
@@ -2828,12 +2907,14 @@ namespace LAZYSHELL
             labelEvtA2.Visible = labelEvtA2.Text != "";
             labelEvtA3.Visible = labelEvtA3.Text != "";
             labelEvtA4.Visible = labelEvtA4.Text != "";
+            labelEvtA5.Visible = labelEvtA5.Text != "";
             evtNumA1.Visible = evtNumA1.Enabled;
             evtNumA2.Visible = evtNumA2.Enabled;
             evtNumA3.Visible = evtNumA3.Enabled;
             evtNumA4.Visible = evtNumA4.Enabled;
             evtNameA1.Visible = evtNameA1.Enabled;
             evtNameA2.Visible = evtNameA2.Enabled;
+            evtNumA5.Visible = evtNumA5.Enabled;
             evtNumC2.Visible = evtNumC2.Enabled;
             // organize
             groupBoxA.BringToFront();
@@ -2850,6 +2931,8 @@ namespace LAZYSHELL
             evtNumA3.BringToFront();
             labelEvtA4.BringToFront();
             evtNumA4.BringToFront();
+            labelEvtA5.BringToFront();
+            evtNumA5.BringToFront();
             labelEvtC1.BringToFront();
             evtNumC1.BringToFront();
             labelEvtC2.BringToFront();

@@ -69,6 +69,9 @@ namespace LAZYSHELL
         {
             this.AppControl = controls;
             //
+            // Migrate user settings from previous version if config directory changed
+            settings.Upgrade();
+            //
             InitializeComponent();
             //LoadWebpage();
             Do.AddShortcut(toolStrip4, Keys.Control | Keys.S, new EventHandler(saveToolStripMenuItem_Click));
@@ -216,6 +219,9 @@ namespace LAZYSHELL
             if (settings.LoadAllData)
                 AppControl.LoadAll();
 
+            // Apply custom label overlays from settings
+            Lists.ApplyCustomLabelOverlays();
+
             // create backup list collections BEFORE loading notes
             Model.CreateListCollections();
             if (settings.LoadNotes)
@@ -257,6 +263,7 @@ namespace LAZYSHELL
             Stream s = File.OpenRead(filename);
             BinaryFormatter b = new BinaryFormatter();
             Model.Project = (ProjectDB)b.Deserialize(s);
+            Model.Project.EnsureRomLayoutDefaults();
             Model.RefreshListCollections();
             s.Close();
 
